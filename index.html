@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Shield Traffic System | Pro Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div id="login-overlay">
+        <div class="login-box">
+            <h3 class="text-info mb-4"><i class="fa-solid fa-shield-halved"></i> Traffic signal Access</h3>
+            <div class="input-group-custom">
+                <i class="fa-solid fa-user"></i>
+                <input type="text" id="username" placeholder="Username">
+            </div>
+            <div class="input-group-custom">
+                <i class="fa-solid fa-lock"></i>
+                <input type="password" id="pass" placeholder="Password">
+            </div>
+            <div id="error-msg">Invalid Username or Password!</div>
+            <button class="btn btn-info w-100 fw-bold" onclick="doLogin()">LOGIN</button>
+        </div>
+    </div>
+
+    
+
+    <div class="sidebar">
+        <h4 class="text-center text-info mb-4">TRAFFIC AI</h4>
+        <button class="side-btn" onclick="goHome()"><i class="fa-solid fa-house"></i> Home</button>
+        <button class="side-btn" onclick="showSection('video')"><i class="fa-solid fa-video"></i> Live Video</button>
+        <button class="side-btn" onclick="openMenu()"><i class="fa-solid fa-database"></i> System Data</button>
+        <button class="side-btn" onclick="showSection('sos')"><i class="fa-solid fa-truck-medical"></i> Emergency</button>
+        <button class="side-btn" onclick="showSection('settings')"><i class="fa-solid fa-sliders"></i> Settings</button>
+    </div>
+
+    <div class="main-content">
+        <div class="stats-container">
+            <div class="stat-card">
+                <span class="stat-val" id="count-veh">482</span>
+                <span class="stat-label">Total Vehicles</span>
+            </div>
+            <div class="stat-card" style="border-left-color: var(--neon-green);">
+                <span class="stat-val text-success">98.4%</span>
+                <span class="stat-label">AI Accuracy</span>
+            </div>
+            <div class="stat-card" style="border-left-color: var(--emergency-red);">
+                <span class="stat-val text-danger" id="count-violation">24</span>
+                <span class="stat-label">Violations</span>
+            </div>
+            <div class="stat-card" style="border-left-color: #ffcc00;">
+                <span class="stat-val" style="color: #ffcc00;">Low</span>
+                <span class="stat-label">Congestion</span>
+            </div>
+        </div>
+
+        <div class="center-stage">
+            <div id="signal-view" class="text-center">
+                <h1 class="header-title">AI Traffic Monitor</h1>
+                <h2 id="status-text" style="font-size: 3rem; font-weight: 900; margin-bottom: 20px;">READY</h2>
+                <div class="signal-box mx-auto">
+                    <div id="red" class="light"></div>
+                    <div id="yellow" class="light"></div>
+                    <div id="green" class="light"></div>
+                </div>
+            </div>
+
+            <div id="info-card" class="info-card">
+                <div id="corner-nav" class="nav-controls" style="display:none;">
+                    <button id="back-btn" class="nav-btn" onclick="openMenu()"><i class="fa-solid fa-chevron-left"></i> Back</button>
+                    <button class="nav-btn" onclick="goHome()"><i class="fa-solid fa-house"></i> Home</button>
+                </div>
+
+                <div id="main-menu">
+                    <h4 class="mb-4 text-info"><span class="health-dot"></span> System Dashboard</h4>
+                    <div class="row g-3">
+                        <div class="col-4"><button class="btn btn-dark w-100 py-4 border-info" onclick="openPage('p1')"><i class="fa-solid fa-car d-block mb-2 text-info fa-2x"></i> VEHICLE</button></div>
+                        <div class="col-4"><button class="btn btn-dark w-100 py-4 border-success" onclick="openPage('p3')"><i class="fa-solid fa-clock d-block mb-2 text-success fa-2x"></i> LOGS</button></div>
+                        <div class="col-4"><button class="btn btn-dark w-100 py-4 border-danger" onclick="openPage('p2')"><i class="fa-solid fa-receipt d-block mb-2 text-danger fa-2x"></i> CHALLAN</button></div>
+                    </div>
+                    <div class="mt-4 p-3 rounded-3" style="background: rgba(0,0,0,0.3); border: 1px solid #333; text-align: left;">
+                        <div class="d-flex justify-content-between mb-1"><small class="text-info">AI CPU LOAD</small><small id="cpu-val">42%</small></div>
+                        <div class="progress" style="height: 5px; background: #222;"><div id="cpu-bar" class="progress-bar bg-info" style="width: 42%"></div></div>
+                    </div>
+                </div>
+
+                <div id="live-view" class="page-view" style="display:none;">
+                    <h5 class="text-info mb-3">Live Video Feed - Zone A1</h5>
+                    <div class="video-box" style="position: relative; overflow: hidden; border-radius: 15px;">
+                        <video autoplay muted loop style="width:100%; height:auto; display: block;">
+                            <source src="{{ url_for('static', filename='v1.mp4') }}" type="video/mp4">
+                        </video>
+                        <div id="scan-line" style="position:absolute; top:0; left:0; width:100%; height:5px; background:var(--accent-blue); box-shadow:0 0 10px var(--accent-blue); animation: scan 3s infinite linear;"></div>
+                    </div>
+                </div>
+
+                <div id="settings-view" class="page-view" style="display:none;">
+                    <h5 class="text-info mb-4">AI Detection Engine Settings</h5>
+                    <div style="max-height: 350px; overflow-y: auto; padding-right: 5px;">
+                        <div class="setting-row"><span>Red Light Jump Detection</span><div class="form-check form-switch"><input class="form-check-input" type="checkbox" checked></div></div>
+                        <div class="setting-row"><span>Speed Limit Tracking</span><div class="form-check form-switch"><input class="form-check-input" type="checkbox" checked></div></div>
+                        <div class="setting-row"><span>No Helmet Detection</span><div class="form-check form-switch"><input class="form-check-input" type="checkbox" checked></div></div>
+                        <div class="setting-row"><span>Triple Seat (Two-Wheeler)</span><div class="form-check form-switch"><input class="form-check-input" type="checkbox" checked></div></div>
+                        <div class="setting-row"><span>Wrong Way Driving</span><div class="form-check form-switch"><input class="form-check-input" type="checkbox" checked></div></div>
+                        <div class="setting-row d-block">
+                            <div class="d-flex justify-content-between"><span>Speed Threshold (KM/H)</span><span class="text-info fw-bold" id="speed-val">60</span></div>
+                            <input type="range" class="form-range" min="20" max="120" value="60" oninput="document.getElementById('speed-val').innerText = this.value">
+                        </div>
+                    </div>
+                    <button class="btn btn-info w-100 mt-2" onclick="alert('Settings Applied!')">SAVE CONFIGURATION</button>
+                </div>
+                
+                <div id="sos-view" class="page-view" style="display:none;">
+                    <div class="p-4 border border-danger rounded-4 mt-2">
+                        <h2 class="text-danger mb-4 fw-bold">EMERGENCY OVERRIDE</h2>
+                        <div class="row g-2 mb-3">
+                            <div class="col-12"><button class="btn btn-outline-danger w-100 py-4" onclick="triggerEmergency('Ambulance')"><i class="fa-solid fa-ambulance fa-2x d-block mb-2"></i> ACTIVATE AMBULANCE PRIORITY</button></div>
+                        </div>
+                        <button class="btn btn-lg btn-success w-100 py-3 fw-bold" onclick="activateGreenWave()">GRANT GREEN WAVE</button>
+                    </div>
+                </div>
+
+                <div id="p1" class="page-view" style="display:none;">
+                    <h5 class="text-info mb-3">Vehicle Records</h5>
+                    <table class="info-table">
+                        <thead><tr><th>Owner</th><th>Plate No</th><th>Type</th></tr></thead>
+                        <tbody id="vehicle-rows">
+                            {% for v in violations %}
+                            <tr><td>{{ v.owner }}</td><td>{{ v.plate_no }}</td><td>{{ v.v_type }}</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="p2" class="page-view" style="display:none;">
+                    <h5 class="text-danger mb-3">Active Challans</h5>
+                    <table class="info-table">
+                        <thead><tr><th>Vehicle</th><th>Reason</th><th>Fine</th></tr></thead>
+                        <tbody id="challan-data">
+                            {% for v in violations %}
+                            <tr><td>{{ v.plate_no }}</td><td>{{ v.reason }}</td><td>₹{{ v.fine }}</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="p3" class="page-view" style="display:none;">
+                    <h5 class="text-success mb-2">System Activity Logs</h5>
+                    <div id="log-container" style="background:#000; height:280px; padding:15px; text-align:left; border:1px solid #222; overflow-y:auto; font-family:monospace; color:#39ff14;">
+                        {% for v in violations %}
+                        > [DETECTED] {{ v.activity_logs }} <br>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+   <script src="{{ url_for('static', filename='script.js') }}"></script>
+    <script>
+    // Dar 5 secondanni dashboard refresh karel
+setInterval(function() {
+    fetch('/')
+        .then(response => response.text())
+        .then(html => {
+            let parser = new DOMParser();
+            let doc = parser.parseFromString(html, 'text/html');
+            // Fakt table ani count update kara
+            document.getElementById('vehicle-rows').innerHTML = doc.getElementById('vehicle-rows').innerHTML;
+            document.getElementById('count-violation').innerText = doc.getElementById('count-violation').innerText;
+        });
+}, 5000);
+</script>
+</body>
+</html>
